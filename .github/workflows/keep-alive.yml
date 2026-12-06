@@ -20,12 +20,12 @@ jobs:
 
           w=$(curl -sS -o /tmp/w.txt -w "%{http_code}" -X POST "$URL/upsert_bill" \
             -H "apikey: $KEY" -H "Content-Type: application/json" \
-            -d "{\"p_id\":\"keep-alive\",\"p_token\":\"keep-alive\",\"p_data\":{\"keepAlive\":\"$NOW\"}}")
+            -d "{\"p_id\":\"ba5eba11ba5eba11ba5eba11\",\"p_token\":\"deadbeefdeadbeefdeadbeefdeadbeef\",\"p_data\":{\"keepAlive\":\"$NOW\"}}")
           echo "write: HTTP $w"; cat /tmp/w.txt; echo
 
           r=$(curl -sS -o /tmp/r.txt -w "%{http_code}" -X POST "$URL/get_bill" \
             -H "apikey: $KEY" -H "Content-Type: application/json" \
-            -d '{"p_id":"keep-alive"}')
+            -d '{"p_id":"ba5eba11ba5eba11ba5eba11"}')
           echo "read: HTTP $r"; cat /tmp/r.txt; echo
 
           if [ "$w" -ge 400 ] || [ "$r" -ge 400 ] || [ "$w" -eq 000 ] || [ "$r" -eq 000 ]; then exit 1; fi
