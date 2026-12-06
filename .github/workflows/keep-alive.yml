@@ -1,7 +1,8 @@
 name: Keep Supabase awake
 
-# Sends one harmless read-only request to Supabase every day so the free
-# project is never paused for inactivity (it pauses after 7 quiet days).
+# Every day this saves one tiny dummy record to Supabase (always the same one,
+# overwritten each time) and reads it back. Real database writes and reads
+# count as activity, so the free project is not paused for inactivity.
 on:
   schedule:
     - cron: "17 3 * * *"   # every day at 03:17 UTC
@@ -11,12 +12,20 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ask Supabase for a bill that does not exist
+      - name: Save and read back a dummy record
         run: |
-          code=$(curl -sS -o /tmp/out.txt -w "%{http_code}" \
-            -X POST "https://wmurmdynrvbxtmtlvwrg.supabase.co/rest/v1/rpc/get_bill" \
-            -H "apikey: sb_publishable_oiCCoFpufm37YQ4mhkPX0w_gByLZmzd" \
-            -H "Content-Type: application/json" \
-            -d '{"p_id":"keep-alive-ping"}')
-          echo "HTTP $code"; cat /tmp/out.txt; echo
-          if [ "$code" -ge 500 ] || [ "$code" -eq 000 ]; then exit 1; fi
+          URL="https://wmurmdynrvbxtmtlvwrg.supabase.co/rest/v1/rpc"
+          KEY="sb_publishable_oiCCoFpufm37YQ4mhkPX0w_gByLZmzd"
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+          w=$(curl -sS -o /tmp/w.txt -w "%{http_code}" -X POST "$URL/upsert_bill" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" \
+            -d "{\"p_id\":\"keep-alive\",\"p_token\":\"keep-alive\",\"p_data\":{\"keepAlive\":\"$NOW\"}}")
+          echo "write: HTTP $w"; cat /tmp/w.txt; echo
+
+          r=$(curl -sS -o /tmp/r.txt -w "%{http_code}" -X POST "$URL/get_bill" \
+            -H "apikey: $KEY" -H "Content-Type: application/json" \
+            -d '{"p_id":"keep-alive"}')
+          echo "read: HTTP $r"; cat /tmp/r.txt; echo
+
+          if [ "$w" -ge 400 ] || [ "$r" -ge 400 ] || [ "$w" -eq 000 ] || [ "$r" -eq 000 ]; then exit 1; fi
